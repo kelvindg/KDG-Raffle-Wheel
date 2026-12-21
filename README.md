@@ -3,8 +3,9 @@
 A dark-mode, animated raffle wheel that runs entirely in your browser. It is a single HTML file with no dependencies and no server, and nothing you type is uploaded.
 
 ## Features
-- **Dark neon theme** with an animated background (drifting glow orbs and a starfield that speeds up while the wheel spins), a glowing wheel rim, and a shimmering title.
+- **Modern pure-black theme**: flat panels, Inter type, crisp white accents, no gradients.
 - **Long, fast spins.** You can set the spin time (4–40 s) and the top speed (2–20 rev/s). Each spin speeds up, holds full speed, then slows down for a long, tense finish.
+- **Sharp at any resolution**: the wheel is redrawn as vector shapes and text every frame at 2–3× the screen resolution, never a rotated bitmap.
 - **Motion blur**, a spring-loaded pointer that flicks on every peg, tick sounds, a whoosh, a win fanfare and confetti.
 - **Secure randomness.** The winner is drawn with `crypto.getRandomValues()` using rejection sampling, so there is no modulo bias. The landing spot inside the winner's slice is also random.
 - **Built-in fairness test** runs 100,000 draws and shows expected vs. actual odds with a chi-square p-value.
