@@ -1,0 +1,22 @@
+# KDG Raffle Wheel
+
+A dark-mode, animated raffle wheel that runs entirely in your browser. It is a single HTML file with no dependencies and no server, and nothing you type is uploaded.
+
+## Features
+- **Dark neon theme** with an animated background (drifting glow orbs and a starfield that speeds up while the wheel spins), a glowing wheel rim, and a shimmering title.
+- **Long, fast spins.** You can set the spin time (4–40 s) and the top speed (2–20 rev/s). Each spin speeds up, holds full speed, then slows down for a long, tense finish.
+- **Motion blur**, a spring-loaded pointer that flicks on every peg, tick sounds, a whoosh, a win fanfare and confetti.
+- **Secure randomness.** The winner is drawn with `crypto.getRandomValues()` using rejection sampling, so there is no modulo bias. The landing spot inside the winner's slice is also random.
+- **Built-in fairness test** runs 100,000 draws and shows expected vs. actual odds with a chi-square p-value.
+- **Weighted tickets**: write `Name x3` to give someone 3 tickets.
+- Shuffle, sort, dedupe, and import from TXT/CSV.
+- Option to remove each winner after the spin, a winner history, and copy or CSV export of that history.
+- Keyboard shortcuts: **Space** spins, **F** toggles fullscreen. Entries and settings are saved in localStorage.
+
+## Use
+Open `index.html` in any modern browser, or use the GitHub Pages site.
+
+## How fairness works
+1. When you press spin, the winner is chosen first: `randInt(totalTickets)` draws from `crypto.getRandomValues`, with rejection sampling so every ticket is equally likely.
+2. The animation is then calculated so the wheel stops at a random point inside that winner's slice.
+3. The pointer result therefore always matches the secure draw. The animation shows the result; it does not decide it.

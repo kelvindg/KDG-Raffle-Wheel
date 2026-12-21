@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDG Raffle Wheel</title>
+<meta name="description" content="A fast, animated, dark-mode raffle wheel with cryptographically secure random winner selection.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23121225' stroke='%23a78bfa' stroke-width='6'/><path d='M50 50 L50 4 A46 46 0 0 1 96 50Z' fill='%23f472b6'/><path d='M50 50 L96 50 A46 46 0 0 1 50 96Z' fill='%2322d3ee'/><path d='M50 50 L50 96 A46 46 0 0 1 4 50Z' fill='%23facc15'/><circle cx='50' cy='50' r='10' fill='%23fff'/></svg>">
+<style>
+  :root {
+    --bg: #07070f;
+    --panel: rgba(20, 20, 40, 0.62);
+    --panel-border: rgba(167, 139, 250, 0.18);
+    --text: #e8e6ff;
+    --muted: #8f8cb5;
+    --accent: #a78bfa;
+    --accent-2: #f472b6;
+    --accent-3: #22d3ee;
+    --good: #34d399;
+    --danger: #fb7185;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ---------- animated background ---------- */
+  .bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: .45;
+    animation: drift 22s ease-in-out infinite alternate;
+  }
+  .orb.o1 { width: 520px; height: 520px; background: #7c3aed; top: -140px; left: -120px; }
+  .orb.o2 { width: 460px; height: 460px; background: #db2777; bottom: -160px; right: -100px; animation-duration: 26s; }
+  .orb.o3 { width: 380px; height: 380px; background: #0891b2; top: 40%; left: 45%; animation-duration: 30s; opacity: .3; }
+  @keyframes drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    50%  { transform: translate(80px, 60px) scale(1.15); }
+    100% { transform: translate(-60px, 100px) scale(.95); }
+  }
+  #stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  #confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+
+  /* ---------- layout ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 18px 28px 6px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: conic-gradient(#f472b6, #a78bfa, #22d3ee, #34d399, #facc15, #f472b6);
+    animation: spinlogo 6s linear infinite; box-shadow: 0 0 22px rgba(167,139,250,.6);
+  }
+  @keyframes spinlogo { to { transform: rotate(360deg); } }
+  h1 {
+    margin: 0; font-size: clamp(1.3rem, 2.4vw, 1.9rem); letter-spacing: .5px;
+    background: linear-gradient(90deg, #f0abfc, #a78bfa, #67e8f9, #f0abfc);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 8s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 300% 0; } }
+  .header-actions { display: flex; gap: 8px; }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(260px, 330px) 1fr minmax(260px, 330px);
+    gap: 22px; padding: 14px 28px 28px; align-items: start;
+  }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    .stage { order: -1; }
+  }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: var(--radius); padding: 18px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  }
+  .panel + .panel { margin-top: 18px; }
+  .panel h2 {
+    margin: 0 0 12px; font-size: .82rem; text-transform: uppercase; letter-spacing: 1.6px;
+    color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+  }
+  .pill {
+    font-size: .72rem; padding: 3px 9px; border-radius: 99px; letter-spacing: .5px;
+    background: rgba(167,139,250,.15); color: var(--accent); text-transform: none;
+  }
+
+  textarea {
+    width: 100%; min-height: 300px; resize: vertical;
+    background: rgba(5,5,15,.6); color: var(--text);
+    border: 1px solid rgba(167,139,250,.22); border-radius: 12px;
+    padding: 12px; font: 0.95rem/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(167,139,250,.18); }
+  .hint { color: var(--muted); font-size: .78rem; margin: 8px 0 0; line-height: 1.4; }
+  .hint code { color: var(--accent-3); }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button, .btn {
+    font: inherit; font-size: .85rem; cursor: pointer; color: var(--text);
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+    padding: 8px 12px; border-radius: 10px; transition: transform .12s, background .2s, border-color .2s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { background: rgba(167,139,250,.16); border-color: rgba(167,139,250,.45); }
+  button:active { transform: scale(.96); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.danger:hover { background: rgba(251,113,133,.15); border-color: rgba(251,113,133,.5); }
+
+  /* ---------- stage / wheel ---------- */
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .wheel-wrap {
+    position: relative; width: min(100%, 78vh, 760px); aspect-ratio: 1;
+  }
+  .wheel-wrap::before {
+    content: ""; position: absolute; inset: -14px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #f472b6, #a78bfa, #22d3ee, #34d399, #facc15, #f472b6);
+    filter: blur(18px); opacity: .55; animation: spinlogo 10s linear infinite;
+    transition: opacity .4s, filter .4s;
+  }
+  .wheel-wrap.spinning::before { opacity: .95; filter: blur(26px); animation-duration: 1.2s; }
+  .wheel-wrap::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 6px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 0 40px rgba(0,0,0,.6), 0 0 0 2px rgba(167,139,250,.35);
+    pointer-events: none;
+  }
+  #wheel { position: relative; width: 100%; height: 100%; display: block; border-radius: 50%; cursor: pointer; }
+
+  #pointer {
+    position: absolute; top: -26px; left: 50%; width: 46px; height: 64px; z-index: 5;
+    transform-origin: 50% 18px; transform: translateX(-50%) rotate(0deg);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(244,114,182,.7));
+    pointer-events: none;
+  }
+
+  .hub {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 22%; aspect-ratio: 1; border-radius: 50%; z-index: 4;
+    border: none; padding: 0; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #3b2a6e, #140f2b 70%);
+    box-shadow: 0 0 0 5px rgba(255,255,255,.12), 0 0 30px rgba(167,139,250,.8), inset 0 -6px 16px rgba(0,0,0,.6);
+    color: #fff; font-weight: 800; font-size: clamp(.9rem, 2.4vw, 1.5rem); letter-spacing: 2px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .hub:hover { background: radial-gradient(circle at 35% 30%, #5b3fb0, #1d1540 70%); }
+  .hub:disabled { animation: none; opacity: 1; cursor: default; }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 5px rgba(255,255,255,.12), 0 0 24px rgba(167,139,250,.6), inset 0 -6px 16px rgba(0,0,0,.6); }
+    50%     { box-shadow: 0 0 0 5px rgba(255,255,255,.2), 0 0 50px rgba(244,114,182,.9), inset 0 -6px 16px rgba(0,0,0,.6); }
+  }
+
+  .live {
+    min-height: 2.4em; font-size: clamp(1.1rem, 2.4vw, 1.6rem); font-weight: 700; text-align: center;
+    color: #fff; text-shadow: 0 0 18px rgba(167,139,250,.8);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .live small { display: block; font-size: .75rem; font-weight: 500; color: var(--muted); text-shadow: none; letter-spacing: 1px; }
+
+  .spin-btn {
+    font-size: 1.15rem; font-weight: 800; letter-spacing: 3px; padding: 16px 54px; border-radius: 99px;
+    background: linear-gradient(90deg, #7c3aed, #db2777, #0891b2, #7c3aed); background-size: 300% 100%;
+    border: none; box-shadow: 0 10px 30px rgba(219,39,119,.35);
+    animation: shimmer 6s linear infinite;
+  }
+  .spin-btn:hover { background: linear-gradient(90deg, #7c3aed, #db2777, #0891b2, #7c3aed); background-size: 300% 100%; filter: brightness(1.15); }
+  .kbd { font-size: .72rem; color: var(--muted); }
+  .kbd b { border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 1px 6px; font-weight: 500; }
+
+  /* ---------- settings ---------- */
+  .field { margin-bottom: 14px; }
+  .field label { display: flex; justify-content: space-between; font-size: .86rem; margin-bottom: 6px; }
+  .field label span { color: var(--accent-3); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .toggle { display: flex; align-items: center; justify-content: space-between; font-size: .86rem; padding: 7px 0; cursor: pointer; }
+  .toggle input { appearance: none; width: 40px; height: 22px; border-radius: 99px; background: rgba(255,255,255,.12); position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .toggle input:checked { background: var(--accent); }
+  .toggle input:checked::after { transform: translateX(18px); }
+
+  .history { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+  .history li {
+    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+    padding: 8px 10px; border-radius: 10px; font-size: .9rem;
+    animation: slidein .4s ease-out;
+  }
+  .history li:nth-child(odd) { background: rgba(255,255,255,.035); }
+  .history li .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history li .t { color: var(--muted); font-size: .74rem; white-space: nowrap; }
+  .history li .num { color: var(--accent-2); font-weight: 700; margin-right: 8px; }
+  .empty { color: var(--muted); font-size: .85rem; text-align: center; padding: 14px 0; }
+  @keyframes slidein { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+
+  .fair { font-size: .8rem; color: var(--muted); line-height: 1.45; }
+  .fair .badge { display: inline-flex; align-items: center; gap: 6px; color: var(--good); font-weight: 600; margin-bottom: 6px; }
+  .fair table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .fair td, .fair th { padding: 4px 4px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .fair td:first-child, .fair th:first-child { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fair th { color: var(--muted); font-weight: 500; }
+
+  /* ---------- winner modal ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+    background: rgba(3, 3, 10, .72); backdrop-filter: blur(6px);
+  }
+  .modal.show { display: grid; animation: fadein .3s ease-out; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .card {
+    position: relative; text-align: center; padding: 40px 44px 30px; border-radius: 26px;
+    width: min(92vw, 560px);
+    background: linear-gradient(160deg, rgba(40,28,80,.96), rgba(14,12,30,.97));
+    border: 1px solid rgba(167,139,250,.45);
+    box-shadow: 0 0 80px rgba(167,139,250,.45), 0 30px 80px rgba(0,0,0,.6);
+    animation: pop .6s cubic-bezier(.18,1.4,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .card .trophy { font-size: 3.6rem; animation: bounce 1.2s ease-in-out infinite; display: inline-block; }
+  @keyframes bounce { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(6deg); } }
+  .card .label { color: var(--muted); letter-spacing: 4px; text-transform: uppercase; font-size: .8rem; margin-top: 8px; }
+  .card .winner {
+    font-size: clamp(2rem, 7vw, 3.4rem); font-weight: 900; margin: 10px 0 6px; word-break: break-word;
+    background: linear-gradient(90deg, #fde68a, #f472b6, #a78bfa, #67e8f9, #fde68a); background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+  .card .meta { color: var(--muted); font-size: .8rem; margin-bottom: 22px; }
+  .card .btn-row { justify-content: center; }
+  .card .primary { background: linear-gradient(90deg, #7c3aed, #db2777); border: none; font-weight: 700; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(120px);
+    background: rgba(30,24,60,.95); border: 1px solid var(--panel-border); padding: 10px 18px; border-radius: 12px;
+    font-size: .88rem; z-index: 70; transition: transform .35s cubic-bezier(.2,1.3,.4,1);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 0 0 24px; }
+  ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: rgba(167,139,250,.3); border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<canvas id="stars"></canvas>
+<canvas id="confetti"></canvas>
+
+<header>
+  <div class="brand"><div class="logo"></div><h1>KDG Raffle Wheel</h1></div>
+  <div class="header-actions">
+    <button id="soundBtn" title="Toggle sound">🔊</button>
+    <button id="fsBtn" title="Fullscreen (F)">⛶</button>
+  </div>
+</header>
+
+<main>
+  <!-- Entries -->
+  <section>
+    <div class="panel">
+      <h2>Entries <span class="pill" id="countPill">0 entries</span></h2>
+      <textarea id="entries" spellcheck="false" placeholder="One name per line&#10;Alice&#10;Bob x3&#10;Charlie"></textarea>
+      <p class="hint">One entry per line. Add <code>x3</code> after a name to give it 3 tickets (e.g. <code>Bob x3</code>).</p>
+      <div class="btn-row">
+        <button id="shuffleBtn">🔀 Shuffle</button>
+        <button id="sortBtn">🔤 Sort</button>
+        <button id="dedupeBtn">🧹 Dedupe</button>
+        <label class="btn" for="fileInput">📂 Import</label>
+        <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv" hidden>
+        <button id="sampleBtn">✨ Sample</button>
+        <button id="clearBtn" class="danger">🗑 Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wheel -->
+  <section class="stage">
+    <div class="wheel-wrap" id="wheelWrap">
+      <svg id="pointer" viewBox="0 0 46 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f9a8d4"/><stop offset="1" stop-color="#db2777"/>
+          </linearGradient>
+        </defs>
+        <path d="M23 62 L4 20 A19 19 0 1 1 42 20 Z" fill="url(#pg)" stroke="#fff" stroke-width="2"/>
+        <circle cx="23" cy="18" r="6" fill="#1a1033" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <canvas id="wheel" aria-label="Raffle wheel"></canvas>
+      <button class="hub" id="hubBtn" aria-label="Spin">SPIN</button>
+    </div>
+    <div class="live" id="live"><small>READY</small>Add names and hit spin</div>
+    <button class="spin-btn" id="spinBtn">SPIN THE WHEEL</button>
+    <div class="kbd">Press <b>Space</b> to spin · <b>F</b> fullscreen</div>
+  </section>
+
+  <!-- Settings / history -->
+  <section>
+    <div class="panel">
+      <h2>Spin settings</h2>
+      <div class="field">
+        <label for="duration">Spin time <span id="durationVal"></span></label>
+        <input type="range" id="duration" min="4" max="40" step="1">
+      </div>
+      <div class="field">
+        <label for="speed">Top speed <span id="speedVal"></span></label>
+        <input type="range" id="speed" min="2" max="20" step="1">
+      </div>
+      <label class="toggle">Remove winner after each spin <input type="checkbox" id="autoRemove"></label>
+      <label class="toggle">Confetti <input type="checkbox" id="confettiOn"></label>
+      <label class="toggle">Idle drift animation <input type="checkbox" id="idleOn"></label>
+    </div>
+
+    <div class="panel">
+      <h2>Winners <span class="pill" id="histPill">0</span></h2>
+      <ul class="history" id="history"></ul>
+      <div class="btn-row">
+        <button id="copyHist">📋 Copy</button>
+        <button id="exportHist">⬇ CSV</button>
+        <button id="clearHist" class="danger">🗑 Clear</button>
+      </div>
+    </div>
+
+    <div class="panel fair">
+      <h2>Fairness</h2>
+      <div class="badge">🔒 Crypto-secure randomness</div>
+      <div>Winners are drawn with <code>crypto.getRandomValues()</code> using rejection sampling, so every ticket has exactly equal odds. The landing spot inside the winning slice is randomized too. The wheel animation only <em>shows</em> the result.</div>
+      <div class="btn-row"><button id="fairBtn">🧪 Run 100,000-draw test</button></div>
+      <div id="fairOut"></div>
+    </div>
+  </section>
+</main>
+
+<footer>KDG Raffle Wheel · runs entirely in your browser · nothing is uploaded</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="winnerName">
+  <div class="card">
+    <div class="trophy">🏆</div>
+    <div class="label">We have a winner</div>
+    <div class="winner" id="winnerName"></div>
+    <div class="meta" id="winnerMeta"></div>
+    <div class="btn-row">
+      <button class="primary" id="mRemove">Remove &amp; close</button>
+      <button id="mKeep">Keep &amp; close</button>
+      <button id="mAgain">🔁 Spin again</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ================= secure randomness ================= */
+  const u32 = new Uint32Array(2);
+  // Uniform integer in [0, n) via rejection sampling (no modulo bias).
+  function randInt(n) {
+    if (!(n >= 1) || n > 0x100000000) throw new RangeError("bad n");
+    const limit = 0x100000000 - (0x100000000 % n);
+    let x;
+    do { crypto.getRandomValues(u32); x = u32[0]; } while (x >= limit);
+    return x % n;
+  }
+  // Uniform float in [0, 1) with 53 bits of entropy.
+  function randFloat() {
+    crypto.getRandomValues(u32);
+    return (u32[0] * 2097152 + (u32[1] >>> 11)) / 9007199254740992;
+  }
+
+  /* ================= state ================= */
+  const $ = id => document.getElementById(id);
+  const STORE = "kdg-raffle-wheel-v1";
+  const PALETTE = ["#8b5cf6","#ec4899","#06b6d4","#10b981","#f59e0b","#ef4444","#6366f1","#14b8a6","#d946ef","#f97316","#3b82f6","#84cc16"];
+  const SAMPLE = ["Ava","Liam","Sofia","Noah","Mia","Ethan","Isabella","Lucas","Amara","Mateo","Zoe","Kenji","Priya","Diego","Chloe","Omar"];
+
+  let state = {
+    text: SAMPLE.join("\n"),
+    duration: 14,
+    speed: 10,
+    autoRemove: false,
+    confetti: true,
+    idle: true,
+    sound: true,
+    history: []
+  };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+
+  let entries = [];       // [{name, tickets, start, end, color}]
+  let totalTickets = 0;
+  let rotation = 0;       // radians, clockwise
+  let spinning = false;
+  let pendingWinner = null;
+
+  /* ================= parsing ================= */
+  function parse(text) {
+    const out = [];
+    for (let raw of text.split(/\r?\n/)) {
+      let line = raw.trim();
+      if (!line) continue;
+      let tickets = 1;
+      const m = line.match(/^(.*?)\s*[x×*]\s*(\d{1,6})$/i);
+      if (m && m[1].trim()) { line = m[1].trim(); tickets = Math.max(1, parseInt(m[2], 10)); }
+      out.push({ name: line, tickets });
+    }
+    return out;
+  }
+
+  function rebuild() {
+    entries = parse(state.text);
+    totalTickets = entries.reduce((s, e) => s + e.tickets, 0);
+    let a = 0;
+    entries.forEach((e, i) => {
+      const span = (e.tickets / totalTickets) * Math.PI * 2;
+      e.start = a; e.end = a + span; a += span;
+      e.color = PALETTE[i % PALETTE.length];
+    });
+    // avoid same color touching across the seam
+    if (entries.length > 1 && entries.length % PALETTE.length === 1) entries[entries.length - 1].color = PALETTE[5];
+    const pillText = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}` +
+      (totalTickets !== entries.length ? ` · ${totalTickets} tickets` : "");
+    $("countPill").textContent = pillText;
+    const can = entries.length > 0 && !spinning;
+    $("spinBtn").disabled = !can; $("hubBtn").disabled = !can;
+    renderWheelImage();
+  }
+
+  /* ================= wheel rendering ================= */
+  const canvas = $("wheel");
+  const ctx = canvas.getContext("2d");
+  const wheelImg = document.createElement("canvas");
+  const wctx = wheelImg.getContext("2d");
+  let size = 600, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    size = canvas.clientWidth || 600;
+    canvas.width = wheelImg.width = Math.round(size * dpr);
+    canvas.height = wheelImg.height = Math.round(size * dpr);
+    renderWheelImage();
+  }
+
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = c => Math.max(0, Math.min(255, Math.round(c + amt * 255)));
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  }
+
+  function renderWheelImage() {
+    const W = wheelImg.width, c = W / 2, R = c - 2 * dpr;
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    wctx.clearRect(0, 0, W, W);
+    if (!entries.length) {
+      const g = wctx.createRadialGradient(c, c, 0, c, c, R);
+      g.addColorStop(0, "#1e1a3a"); g.addColorStop(1, "#0d0b1d");
+      wctx.fillStyle = g; wctx.beginPath(); wctx.arc(c, c, R, 0, Math.PI * 2); wctx.fill();
+      wctx.fillStyle = "#8f8cb5"; wctx.font = `${16 * dpr}px system-ui`; wctx.textAlign = "center";
+      wctx.fillText("Add entries to get started", c, c + R * 0.45);
+      return;
+    }
+    const many = entries.length > 400;
+    for (const e of entries) {
+      const g = wctx.createRadialGradient(c, c, R * 0.15, c, c, R);
+      g.addColorStop(0, shade(e.color, -0.25));
+      g.addColorStop(0.75, e.color);
+      g.addColorStop(1, shade(e.color, 0.12));
+      wctx.fillStyle = g;
+      wctx.beginPath(); wctx.moveTo(c, c);
+      wctx.arc(c, c, R, e.start, e.end); wctx.closePath(); wctx.fill();
+      if (!many) {
+        wctx.strokeStyle = "rgba(10,8,25,.55)"; wctx.lineWidth = Math.max(1, 2 * dpr * Math.min(1, 60 / entries.length));
+        wctx.stroke();
+      }
+    }
+    // labels
+    wctx.textBaseline = "middle"; wctx.textAlign = "right";
+    for (const e of entries) {
+      const span = e.end - e.start;
+      const arc = span * R * 0.62;
+      const fs = Math.min(26 * dpr, arc * 0.72, R * 0.11);
+      if (fs < 7 * dpr) continue;
+      wctx.save();
+      wctx.translate(c, c); wctx.rotate(e.start + span / 2);
+      wctx.font = `700 ${fs}px "Inter","Segoe UI",system-ui,sans-serif`;
+      const maxW = R * 0.66;
+      let label = e.name;
+      if (wctx.measureText(label).width > maxW) {
+        while (label.length > 1 && wctx.measureText(label + "…").width > maxW) label = label.slice(0, -1);
+        label += "…";
+      }
+      wctx.shadowColor = "rgba(0,0,0,.6)"; wctx.shadowBlur = 4 * dpr;
+      wctx.fillStyle = "#fff";
+      wctx.fillText(label, R * 0.92, 0);
+      wctx.restore();
+    }
+    // outer studs
+    const studs = Math.min(48, Math.max(12, entries.length));
+    for (let i = 0; i < studs; i++) {
+      const a = (i / studs) * Math.PI * 2;
+      wctx.beginPath();
+      wctx.arc(c + Math.cos(a) * (R - 7 * dpr), c + Math.sin(a) * (R - 7 * dpr), 2.6 * dpr, 0, Math.PI * 2);
+      wctx.fillStyle = "rgba(255,255,255,.85)"; wctx.fill();
+    }
+    // inner gloss
+    const gl = wctx.createRadialGradient(c, c * 0.6, 0, c, c, R);
+    gl.addColorStop(0, "rgba(255,255,255,.14)"); gl.addColorStop(0.5, "rgba(255,255,255,.02)"); gl.addColorStop(1, "rgba(0,0,0,.25)");
+    wctx.fillStyle = gl; wctx.beginPath(); wctx.arc(c, c, R, 0, Math.PI * 2); wctx.fill();
+  }
+
+  let lastVel = 0; // rad / frame-ish, for motion blur
+  function drawWheel() {
+    const W = canvas.width, c = W / 2;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, W);
+    const ghosts = spinning ? Math.min(5, Math.floor(Math.abs(lastVel) / 0.06)) : 0;
+    for (let g = ghosts; g >= 0; g--) {
+      ctx.globalAlpha = g === 0 ? 1 : 0.22 / g;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.translate(c, c); ctx.rotate(rotation - g * lastVel * 0.3); ctx.translate(-c, -c);
+      ctx.drawImage(wheelImg, 0, 0);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // index of the entry currently under the pointer (top, -90deg)
+  function entryAtPointer(rot) {
+    if (!entries.length) return -1;
+    const TAU = Math.PI * 2;
+    const a = (((-Math.PI / 2 - rot) % TAU) + TAU) % TAU;
+    let lo = 0, hi = entries.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (entries[mid].end <= a) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+
+  /* ================= audio ================= */
+  let actx = null;
+  function audio() {
+    if (!state.sound) return null;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  let lastTick = 0;
+  function tick(speed) {
+    const a = audio(); if (!a) return;
+    const now = a.currentTime;
+    if (now - lastTick < 0.028) return;
+    lastTick = now;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(1400 + Math.min(speed, 1) * 900, now);
+    o.frequency.exponentialRampToValueAtTime(380, now + 0.04);
+    g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+    o.connect(g).connect(a.destination); o.start(now); o.stop(now + 0.06);
+  }
+  function fanfare() {
+    const a = audio(); if (!a) return;
+    const t0 = a.currentTime + 0.02;
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = i < 4 ? "square" : "sawtooth";
+      const t = t0 + i * (i < 4 ? 0.11 : 0.16);
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (i === 5 ? 0.9 : 0.2));
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1);
+    });
+  }
+  function whoosh() {
+    const a = audio(); if (!a) return;
+    const len = a.sampleRate * 0.6, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.setValueAtTime(400, a.currentTime);
+    f.frequency.exponentialRampToValueAtTime(2400, a.currentTime + 0.5);
+    g.gain.value = 0.25; src.connect(f).connect(g).connect(a.destination); src.start();
+  }
+
+  /* ================= spin ================= */
+  const pointer = $("pointer");
+  let pointerAngle = 0, pointerVel = 0;
+
+  function pickWinnerIndex() {
+    let r = randInt(totalTickets);
+    for (let i = 0; i < entries.length; i++) { r -= entries[i].tickets; if (r < 0) return i; }
+    return entries.length - 1;
+  }
+
+  function spin() {
+    if (spinning || !entries.length) return;
+    closeModal();
+    pendingWinner = null;
+    audio();
+    spinning = true;
+    $("spinBtn").disabled = true; $("hubBtn").disabled = true; $("entries").disabled = true;
+    $("wheelWrap").classList.add("spinning");
+    whoosh();
+
+    const TAU = Math.PI * 2;
+    const winnerIdx = pickWinnerIndex();
+    const w = entries[winnerIdx];
+    // land somewhere random inside the winning slice (avoid the very edges)
+    const span = w.end - w.start;
+    const landing = w.start + span * (0.08 + 0.84 * randFloat());
+
+    // velocity profile: ramp-up -> cruise at top speed -> long quartic ease-out
+    const D = state.duration;
+    const ramp = Math.min(0.7, D * 0.08);
+    const cruise = D * 0.28;
+    const decel = D - ramp - cruise;
+    const K = ramp / 2 + cruise + decel / 4;        // distance = V * K
+    const Vtarget = state.speed * TAU;               // rad/s
+    const baseDist = Vtarget * K;
+    const finalMod = (((-Math.PI / 2 - landing) % TAU) + TAU) % TAU;
+    const start = rotation;
+    const endBase = start + baseDist;
+    const adjust = (((finalMod - endBase) % TAU) + TAU) % TAU;
+    const dist = baseDist + adjust;
+    const V = dist / K;
+
+    const pos = t => {
+      if (t <= 0) return 0;
+      if (t < ramp) return V * t * t / (2 * ramp);
+      if (t < ramp + cruise) return V * ramp / 2 + V * (t - ramp);
+      if (t >= D) return dist;
+      const s = (t - ramp - cruise) / decel;
+      return V * ramp / 2 + V * cruise + V * decel * (1 - Math.pow(1 - s, 4)) / 4;
+    };
+
+    const t0 = performance.now();
+    let prevIdx = entryAtPointer(rotation);
+    let prevRot = rotation;
+
+    function frame(now) {
+      const t = (now - t0) / 1000;
+      rotation = start + pos(t);
+      lastVel = rotation - prevRot;
+      prevRot = rotation;
+      const idx = entryAtPointer(rotation);
+      if (idx !== prevIdx) {
+        prevIdx = idx;
+        const sp = Math.min(1, lastVel / 0.5);
+        tick(sp);
+        pointerVel -= 0.35 + 0.4 * (1 - sp);
+        if (!(t > D)) setLive(entries[idx].name, sp > 0.6 ? "SPINNING" : "SLOWING DOWN…");
+      }
+      drawWheel();
+      if (t < D) requestAnimationFrame(frame);
+      else finish(winnerIdx);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finish(winnerIdx) {
+    lastVel = 0;
+    rotation = rotation % (Math.PI * 2);
+    drawWheel();
+    // sanity check: the slice under the pointer must be the drawn winner
+    // (the RNG pick is authoritative; geometry guarantees they match)
+    const shown = entryAtPointer(rotation);
+    if (shown !== winnerIdx) console.warn("Pointer/winner mismatch", shown, winnerIdx);
+    const idx = winnerIdx;
+    const w = entries[idx];
+    spinning = false;
+    $("wheelWrap").classList.remove("spinning");
+    $("entries").disabled = false;
+    setLive(w.name, "WINNER");
+    const rec = { name: w.name, at: new Date().toISOString(), of: entries.length, tickets: w.tickets, total: totalTickets };
+    state.history.unshift(rec);
+    save(); renderHistory();
+    pendingWinner = { idx, name: w.name };
+    fanfare();
+    if (state.confetti) burst();
+    showModal(w, rec);
+    if (state.autoRemove) removeWinner();
+    rebuild();
+  }
+
+  function removeWinner() {
+    if (!pendingWinner) return;
+    const lines = state.text.split(/\r?\n/);
+    // remove the line that produced this entry (count only non-empty lines)
+    let n = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) n++;
+      if (n === pendingWinner.idx) { lines.splice(i, 1); break; }
+    }
+    state.text = lines.join("\n");
+    $("entries").value = state.text;
+    pendingWinner = null;
+    save(); rebuild(); drawWheel();
+  }
+
+  /* ================= UI ================= */
+  function setLive(name, label) {
+    const el = $("live");
+    el.innerHTML = "";
+    const s = document.createElement("small"); s.textContent = label;
+    el.append(s, document.createTextNode(name));
+  }
+
+  function showModal(w, rec) {
+    $("winnerName").textContent = w.name;
+    const odds = (w.tickets / rec.total * 100);
+    $("winnerMeta").textContent = `Drawn from ${rec.of} ${rec.of === 1 ? "entry" : "entries"}` +
+      (rec.total !== rec.of ? ` / ${rec.total} tickets` : "") +
+      ` · ${odds < 0.1 ? odds.toFixed(3) : odds.toFixed(1)}% chance · ${new Date(rec.at).toLocaleTimeString()}`;
+    $("mRemove").style.display = state.autoRemove ? "none" : "";
+    $("mKeep").textContent = state.autoRemove ? "Close" : "Keep & close";
+    $("modal").classList.add("show");
+    setTimeout(() => $("mKeep").focus(), 50);
+  }
+  function closeModal() { $("modal").classList.remove("show"); }
+
+  function renderHistory() {
+    const ul = $("history");
+    ul.innerHTML = "";
+    $("histPill").textContent = state.history.length;
+    if (!state.history.length) { ul.innerHTML = '<div class="empty">No winners yet</div>'; return; }
+    state.history.forEach((h, i) => {
+      const li = document.createElement("li");
+      const n = document.createElement("span"); n.className = "n";
+      const num = document.createElement("span"); num.className = "num"; num.textContent = `#${state.history.length - i}`;
+      n.append(num, document.createTextNode(h.name));
+      const t = document.createElement("span"); t.className = "t";
+      t.textContent = new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      li.append(n, t); ul.append(li);
+    });
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function setText(t) { state.text = t; $("entries").value = t; save(); rebuild(); drawWheel(); }
+
+  function shuffleLines(lines) {
+    for (let i = lines.length - 1; i > 0; i--) { const j = randInt(i + 1); [lines[i], lines[j]] = [lines[j], lines[i]]; }
+    return lines;
+  }
+
+  // ---- bindings ----
+  $("entries").value = state.text;
+  let typingTimer;
+  $("entries").addEventListener("input", e => {
+    state.text = e.target.value;
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { save(); rebuild(); drawWheel(); }, 150);
+  });
+  $("shuffleBtn").onclick = () => { setText(shuffleLines(state.text.split(/\r?\n/).filter(l => l.trim())).join("\n")); toast("Shuffled"); };
+  $("sortBtn").onclick = () => setText(state.text.split(/\r?\n/).filter(l => l.trim()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })).join("\n"));
+  $("dedupeBtn").onclick = () => {
+    const seen = new Set(), out = [];
+    for (const l of state.text.split(/\r?\n/)) { const k = l.trim().toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push(l.trim()); } }
+    const removed = state.text.split(/\r?\n/).filter(l => l.trim()).length - out.length;
+    setText(out.join("\n")); toast(removed ? `Removed ${removed} duplicate${removed > 1 ? "s" : ""}` : "No duplicates found");
+  };
+  $("sampleBtn").onclick = () => setText(SAMPLE.join("\n"));
+  $("clearBtn").onclick = () => { if (!state.text.trim() || confirm("Clear all entries?")) setText(""); };
+  $("fileInput").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const txt = await f.text();
+    // CSV: take first column; strip quotes
+    const lines = txt.split(/\r?\n/).map(l => l.split(",")[0].replace(/^"|"$/g, "").trim()).filter(Boolean);
+    setText((state.text.trim() ? state.text.trim() + "\n" : "") + lines.join("\n"));
+    toast(`Imported ${lines.length} entries`);
+    e.target.value = "";
+  };
+
+  const bindRange = (id, key, fmt) => {
+    const el = $(id), out = $(id + "Val");
+    el.value = state[key]; out.textContent = fmt(state[key]);
+    el.oninput = () => { state[key] = +el.value; out.textContent = fmt(state[key]); save(); };
+  };
+  bindRange("duration", "duration", v => `${v}s`);
+  bindRange("speed", "speed", v => `${v} rev/s`);
+  const bindToggle = (id, key) => { const el = $(id); el.checked = !!state[key]; el.onchange = () => { state[key] = el.checked; save(); }; };
+  bindToggle("autoRemove", "autoRemove");
+  bindToggle("confettiOn", "confetti");
+  bindToggle("idleOn", "idle");
+
+  const updSound = () => $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { state.sound = !state.sound; updSound(); save(); };
+  updSound();
+  const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  $("fsBtn").onclick = fs;
+
+  $("spinBtn").onclick = spin;
+  $("hubBtn").onclick = spin;
+  canvas.onclick = spin;
+  $("mKeep").onclick = () => { pendingWinner = null; closeModal(); };
+  $("mRemove").onclick = () => { removeWinner(); closeModal(); toast("Winner removed from the wheel"); };
+  $("mAgain").onclick = () => { closeModal(); pendingWinner = null; setTimeout(spin, 150); };
+  $("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+  document.addEventListener("keydown", e => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "textarea" || tag === "input") return;
+    if (e.code === "Space" || e.code === "Enter") {
+      if ($("modal").classList.contains("show") && e.code === "Enter") return;
+      e.preventDefault(); spin();
+    } else if (e.key === "Escape") closeModal();
+    else if (e.key === "f" || e.key === "F") fs();
+  });
+
+  $("copyHist").onclick = async () => {
+    const txt = state.history.slice().reverse().map((h, i) => `${i + 1}. ${h.name} — ${new Date(h.at).toLocaleString()}`).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast("Winners copied"); } catch { toast("Copy failed"); }
+  };
+  $("exportHist").onclick = () => {
+    const rows = [["#", "Winner", "Time", "Entries", "Tickets"]].concat(
+      state.history.slice().reverse().map((h, i) => [i + 1, h.name, h.at, h.of, h.total]));
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `raffle-winners-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("clearHist").onclick = () => { if (state.history.length && confirm("Clear winner history?")) { state.history = []; save(); renderHistory(); } };
+
+  $("fairBtn").onclick = () => {
+    if (!entries.length) return toast("Add entries first");
+    const N = 100000, counts = new Array(entries.length).fill(0);
+    for (let i = 0; i < N; i++) counts[pickWinnerIndex()]++;
+    let chi = 0;
+    entries.forEach((e, i) => { const exp = N * e.tickets / totalTickets; chi += (counts[i] - exp) ** 2 / exp; });
+    const df = entries.length - 1;
+    // Wilson–Hilferty approximation of the chi-square p-value
+    let p = 1;
+    if (df > 0) {
+      const z = (Math.cbrt(chi / df) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+      p = 0.5 * erfc(z / Math.SQRT2);
+    }
+    const show = entries.map((e, i) => ({ e, i })).slice(0, 12);
+    let html = `<table><tr><th>Entry</th><th>Expected</th><th>Actual</th></tr>`;
+    for (const { e, i } of show) {
+      html += `<tr><td>${esc(e.name)}</td><td>${(e.tickets / totalTickets * 100).toFixed(2)}%</td><td>${(counts[i] / N * 100).toFixed(2)}%</td></tr>`;
+    }
+    html += `</table>`;
+    if (entries.length > 12) html += `<div style="margin-top:6px">…and ${entries.length - 12} more</div>`;
+    html += `<div style="margin-top:8px">χ² = ${chi.toFixed(1)} (df ${df}) · p ≈ ${p.toFixed(3)} — ${p > 0.01 ? "<span style='color:var(--good)'>consistent with perfectly fair draws ✔</span>" : "unusual result, run again"}</div>`;
+    $("fairOut").innerHTML = html;
+  };
+  function erfc(x) { // Numerical Recipes approximation
+    const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ================= confetti ================= */
+  const cf = $("confetti"), cfx = cf.getContext("2d");
+  let parts = [], cfRunning = false;
+  function sizeConfetti() { cf.width = innerWidth; cf.height = innerHeight; }
+  function burst() {
+    const colors = ["#f472b6", "#a78bfa", "#22d3ee", "#34d399", "#facc15", "#fb7185", "#ffffff"];
+    const make = (x, y, angle, spread, n, power) => {
+      for (let i = 0; i < n; i++) {
+        const a = angle + (Math.random() - 0.5) * spread, v = power * (0.5 + Math.random());
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 8 + Math.random() * 10,
+          r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[(Math.random() * colors.length) | 0],
+          life: 0, max: 220 + Math.random() * 120, shape: Math.random() < 0.3 ? 1 : 0 });
+      }
+    };
+    make(0, innerHeight * 0.8, -Math.PI / 3, 0.9, 140, 22);
+    make(innerWidth, innerHeight * 0.8, -Math.PI * 2 / 3, 0.9, 140, 22);
+    make(innerWidth / 2, innerHeight * 0.45, -Math.PI / 2, Math.PI * 2, 120, 14);
+    setTimeout(() => make(innerWidth / 2, -20, Math.PI / 2, 1.6, 120, 6), 400);
+    if (!cfRunning) { cfRunning = true; requestAnimationFrame(cfFrame); }
+  }
+  function cfFrame() {
+    cfx.clearRect(0, 0, cf.width, cf.height);
+    parts = parts.filter(p => p.life < p.max && p.y < cf.height + 40);
+    for (const p of parts) {
+      p.life++; p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.32; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cfx.save(); cfx.translate(p.x, p.y); cfx.rotate(p.r);
+      cfx.globalAlpha = Math.min(1, (p.max - p.life) / 40);
+      cfx.fillStyle = p.c;
+      if (p.shape) { cfx.beginPath(); cfx.arc(0, 0, p.w / 2, 0, Math.PI * 2); cfx.fill(); }
+      else cfx.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.life * 0.1)), p.w, p.h * Math.abs(Math.cos(p.life * 0.1)) + 1);
+      cfx.restore();
+    }
+    if (parts.length) requestAnimationFrame(cfFrame); else { cfRunning = false; cfx.clearRect(0, 0, cf.width, cf.height); }
+  }
+
+  /* ================= starfield ================= */
+  const st = $("stars"), stx = st.getContext("2d");
+  let stars = [];
+  function sizeStars() {
+    st.width = innerWidth; st.height = innerHeight;
+    stars = Array.from({ length: Math.round(innerWidth * innerHeight / 9000) }, () => ({
+      x: Math.random() * st.width, y: Math.random() * st.height, r: Math.random() * 1.4 + 0.2,
+      p: Math.random() * Math.PI * 2, s: 0.005 + Math.random() * 0.02, v: 0.05 + Math.random() * 0.15
+    }));
+  }
+
+  /* ================= main loop ================= */
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    // stars
+    stx.clearRect(0, 0, st.width, st.height);
+    const boost = spinning ? 1 + Math.min(12, Math.abs(lastVel) * 40) : 1;
+    for (const s of stars) {
+      s.p += s.s; s.y -= s.v * boost; if (s.y < -2) { s.y = st.height + 2; s.x = Math.random() * st.width; }
+      stx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.p));
+      stx.fillStyle = "#fff"; stx.beginPath(); stx.arc(s.x, s.y, s.r, 0, Math.PI * 2); stx.fill();
+    }
+    stx.globalAlpha = 1;
+    // idle drift
+    if (!spinning && state.idle && entries.length && !$("modal").classList.contains("show")) {
+      rotation += dt * 0.12;
+      drawWheel();
+    }
+    // pointer spring physics
+    pointerVel += (-pointerAngle * 0.25) - pointerVel * 0.28;
+    pointerAngle += pointerVel;
+    pointerAngle = Math.max(-0.9, Math.min(0.4, pointerAngle));
+    pointer.style.transform = `translateX(-50%) rotate(${pointerAngle * 57.3}deg)`;
+    requestAnimationFrame(loop);
+  }
+
+  /* ================= init ================= */
+  addEventListener("resize", () => { resize(); drawWheel(); sizeConfetti(); sizeStars(); });
+  if (window.ResizeObserver) new ResizeObserver(() => { resize(); drawWheel(); }).observe(canvas);
+  sizeConfetti(); sizeStars();
+  rebuild(); resize(); drawWheel(); renderHistory();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
