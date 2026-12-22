@@ -1,0 +1,12 @@
+# Cloudflare Pages headers for KDG Raffle Wheel.
+# Single-file app: index.html is the whole site, so it must always revalidate.
+# NOTE: exactly one Cache-Control rule -- _headers merges per-pattern values and
+# a second rule would produce a comma-joined header browsers interpret randomly.
+
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'

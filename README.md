@@ -15,7 +15,20 @@ A dark-mode, animated raffle wheel that runs entirely in your browser. It is a s
 - Keyboard shortcuts: **Space** spins, **F** toggles fullscreen. Entries and settings are saved in localStorage.
 
 ## Use
-Open `index.html` in any modern browser, or use the GitHub Pages site.
+Open `index.html` in any modern browser, or use the live site:
+
+- **https://wheel.d3guzman.com** (custom domain)
+- https://kdg-raffle-wheel.pages.dev (Cloudflare Pages alias)
+
+## Deploy
+The site is a single `index.html` deployed to Cloudflare Pages:
+
+```bash
+./deploy.sh    # stages index.html + _headers into .deploy/ and runs `wrangler pages deploy`
+```
+
+`_headers` carries the security headers and CSP for the deployed copy. Auth is
+wrangler OAuth — do not export `CLOUDFLARE_API_TOKEN`.
 
 ## How fairness works
 1. When you press spin, the winner is chosen first: `randInt(totalTickets)` draws from `crypto.getRandomValues`, with rejection sampling so every ticket is equally likely.
