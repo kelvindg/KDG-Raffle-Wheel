@@ -109,11 +109,16 @@
   .live { min-height: 2.6em; font-size: clamp(1.15rem, 2.4vw, 1.7rem); font-weight: 650; letter-spacing: -.02em; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .live small { display: block; font-size: .7rem; font-weight: 500; color: var(--muted); letter-spacing: .14em; margin-bottom: 2px; }
 
-  .spin-btn {
-    font-size: .95rem; font-weight: 600; letter-spacing: .06em; padding: 14px 44px; border-radius: 999px;
-    background: #fff; color: #000; border: 1px solid #fff;
+  .wheel-title {
+    width: 100%; max-width: 760px; text-align: center; font-family: inherit;
+    font-size: clamp(1.35rem, 3.1vw, 2.1rem); font-weight: 750; letter-spacing: -.02em;
+    color: var(--text); background: transparent; border: 1px solid transparent;
+    border-radius: 10px; padding: 6px 12px; outline: none;
+    transition: border-color .15s, background .15s;
   }
-  .spin-btn:hover { background: #e4e4e7; border-color: #e4e4e7; }
+  .wheel-title::placeholder { color: #3f3f46; font-weight: 600; }
+  .wheel-title:hover { border-color: var(--border); }
+  .wheel-title:focus { border-color: #52525b; background: var(--surface); cursor: text; }
   .kbd { font-size: .74rem; color: var(--muted); }
   .kbd b { border: 1px solid var(--border-2); border-radius: 5px; padding: 1px 6px; font-weight: 500; color: var(--text); }
 
@@ -226,6 +231,8 @@
 
   <!-- Wheel -->
   <section class="stage">
+    <input id="wheelTitle" class="wheel-title" type="text" maxlength="80" spellcheck="false"
+           placeholder="Untitled raffle" aria-label="Wheel title" autocomplete="off">
     <div class="wheel-wrap" id="wheelWrap">
       <svg id="pointer" viewBox="0 0 36 50" aria-hidden="true">
         <path d="M18 48 L4.2 20.5 A15 15 0 1 1 31.8 20.5 Z" fill="#fff"/>
@@ -235,7 +242,6 @@
       <button class="hub" id="hubBtn" aria-label="Spin">SPIN</button>
     </div>
     <div class="live" id="live"><small>READY</small>Add names and hit spin</div>
-    <button class="spin-btn" id="spinBtn">SPIN THE WHEEL</button>
     <div class="kbd">Press <b>Space</b> to spin · <b>F</b> fullscreen</div>
   </section>
 
@@ -338,6 +344,7 @@
   const SAMPLE = ["Ava","Liam","Sofia","Noah","Mia","Ethan","Isabella","Lucas","Amara","Mateo","Zoe","Kenji","Priya","Diego","Chloe","Omar"];
 
   let state = {
+    title: "",
     text: SAMPLE.join("\n"),
     duration: 14,
     speed: 10,
@@ -386,7 +393,7 @@
       (totalTickets !== entries.length ? ` · ${totalTickets} tickets` : "");
     $("countPill").textContent = pillText;
     const can = entries.length > 0 && !spinning;
-    $("spinBtn").disabled = !can; $("hubBtn").disabled = !can;
+    $("hubBtn").disabled = !can;
     layoutLabels();
     renderWheelImage();
   }
@@ -578,7 +585,7 @@
     pendingWinner = null;
     audio();
     spinning = true;
-    $("spinBtn").disabled = true; $("hubBtn").disabled = true; $("entries").disabled = true;
+    $("hubBtn").disabled = true; $("entries").disabled = true;
     $("wheelWrap").classList.add("spinning");
     whoosh();
 
@@ -769,6 +776,10 @@
   bindToggle("confettiOn", "confetti");
   bindToggle("idleOn", "idle");
 
+  const titleEl = $("wheelTitle");
+  titleEl.value = state.title;
+  titleEl.oninput = () => { state.title = titleEl.value; save(); };
+
   const SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>';
   const updSound = () => $("soundBtn").innerHTML = SPK + (state.sound ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>' : '<path d="m16 9 6 6M22 9l-6 6"/></svg>');
   $("soundBtn").onclick = () => { state.sound = !state.sound; updSound(); save(); };
@@ -776,7 +787,6 @@
   const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   $("fsBtn").onclick = fs;
 
-  $("spinBtn").onclick = spin;
   $("hubBtn").onclick = spin;
   canvas.onclick = spin;
   $("mKeep").onclick = () => { pendingWinner = null; closeModal(); };
