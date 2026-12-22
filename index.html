@@ -172,7 +172,24 @@
     font-size: .85rem; z-index: 70; transition: transform .3s cubic-bezier(.2,1.2,.4,1);
   }
   .toast.show { transform: translateX(-50%) translateY(0); }
-  footer { text-align: center; color: #52525b; font-size: .74rem; padding: 4px 0 28px; }
+  footer { text-align: center; color: #52525b; font-size: .74rem; padding: 4px 32px 28px; }
+  .footer-tag { margin: 0; }
+  .disclaimer {
+    max-width: 76ch; margin: 18px auto 0; padding-top: 18px; text-align: left;
+    border-top: 1px solid var(--border);
+  }
+  .disclaimer-title {
+    margin: 0 0 10px; font-size: .7rem; font-weight: 500; text-transform: uppercase;
+    letter-spacing: .18em; color: var(--muted);
+  }
+  .disclaimer p { margin: 0 0 8px; font-size: .78rem; line-height: 1.62; color: var(--muted); max-width: 76ch; }
+  .disclaimer strong { color: var(--text); font-weight: 600; }
+  .disclaimer p.disclaimer-note { font-size: .72rem; line-height: 1.55; color: #52525b; margin-bottom: 14px; }
+  .disclaimer code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .95em; color: #a1a1aa; }
+  .disclaimer .creator-name {
+    margin: 0; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: .76rem; font-weight: 600; letter-spacing: .04em; color: var(--text); text-align: center;
+  }
   ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 8px; }
 </style>
 </head>
@@ -258,7 +275,24 @@
   </section>
 </main>
 
-<footer>KDG Raffle Wheel · runs entirely in your browser · nothing is uploaded</footer>
+<footer>
+  <p class="footer-tag">KDG Raffle Wheel · runs entirely in your browser · nothing is uploaded</p>
+  <div class="disclaimer">
+    <h2 class="disclaimer-title">Disclaimer</h2>
+    <p>Free to use, free to share, <strong>not for sale</strong>. This wheel was built as a
+      community service — for schools, churches, offices, and anyone running a fundraiser or a
+      prize draw — and it stays free. No account, no licence, no tracking, and nothing you type
+      ever leaves your browser.</p>
+    <p>An independent tool, not a licensed drawing service, and not affiliated with any lottery,
+      gaming, or sweepstakes operator. A wheel only picks at random: if you charge for tickets or
+      award prizes of real value, raffle and gambling rules may apply where you live — check them
+      before you sell a single ticket.</p>
+    <p class="disclaimer-note">Randomness comes from your browser's <code>crypto.getRandomValues()</code>,
+      with rejection sampling so no ticket is favoured. Nothing is notarised or audited server-side,
+      so for anything with money attached, keep the entry list and export the winner history.</p>
+    <p class="creator-name">Created by KDG</p>
+  </div>
+</footer>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="winnerName">
   <div class="card">
