@@ -249,11 +249,11 @@
       <h2>Spin settings</h2>
       <div class="field">
         <label for="duration">Spin time <span id="durationVal"></span></label>
-        <input type="range" id="duration" min="4" max="40" step="1">
+        <input type="range" id="duration" min="4" max="36" step="1">
       </div>
       <div class="field">
         <label for="speed">Top speed <span id="speedVal"></span></label>
-        <input type="range" id="speed" min="2" max="20" step="1">
+        <input type="range" id="speed" min="2" max="18" step="1">
       </div>
       <label class="toggle">Remove winner after each spin <input type="checkbox" id="autoRemove"></label>
       <label class="toggle">Confetti <input type="checkbox" id="confettiOn"></label>
@@ -346,17 +346,27 @@
   let state = {
     title: "",
     text: SAMPLE.join("\n"),
-    duration: 14,
+    duration: 20,
     speed: 10,
     autoRemove: false,
     confetti: true,
     idle: true,
     sound: true,
-    history: []
+    history: [],
+    defaultsVersion: 0
   };
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
   if (state.text === LEGACY_SAMPLE) state.text = SAMPLE.join("\n");
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
+
+  // The first build shipped 14 s / 10 rev/s. Move a saved browser onto the current defaults
+  // (20 s / 10 rev/s, both dead-centre of their sliders) exactly once, keeping entries and history.
+  const DEFAULTS_VERSION = 2;
+  if (!(state.defaultsVersion >= DEFAULTS_VERSION)) {
+    state.duration = 20; state.speed = 10;
+    state.defaultsVersion = DEFAULTS_VERSION;
+    save();
+  }
 
   let entries = [];       // [{name, tickets, start, end, color}]
   let totalTickets = 0;
@@ -767,6 +777,8 @@
 
   const bindRange = (id, key, fmt) => {
     const el = $(id), out = $(id + "Val");
+    // Keep a stored value inside the slider's range (older builds allowed 40 s / 20 rev/s).
+    state[key] = Math.min(Math.max(+state[key] || +el.min, +el.min), +el.max);
     el.value = state[key]; out.textContent = fmt(state[key]);
     el.oninput = () => { state[key] = +el.value; out.textContent = fmt(state[key]); save(); };
   };

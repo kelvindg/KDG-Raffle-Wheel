@@ -4,7 +4,7 @@ A dark-mode, animated raffle wheel that runs entirely in your browser. It is a s
 
 ## Features
 - **Modern pure-black theme**: flat panels, Inter type, crisp white accents, no gradients.
-- **Long, fast spins.** You can set the spin time (4–40 s) and the top speed (2–20 rev/s). Each spin speeds up, holds full speed, then slows down for a long, tense finish.
+- **Long, fast spins.** You can set the spin time (4–36 s) and the top speed (2–18 rev/s); the defaults (20 s, 10 rev/s) sit dead centre of both sliders. Each spin speeds up, holds full speed, then slows down for a long, tense finish.
 - **Sharp at any resolution**: the wheel is redrawn as vector shapes and text every frame at 2–3× the screen resolution, never a rotated bitmap.
 - **Motion blur**, a spring-loaded pointer that flicks on every peg, tick sounds, a whoosh, a win fanfare and confetti.
 - **Secure randomness.** The winner is drawn with `crypto.getRandomValues()` using rejection sampling, so there is no modulo bias. The landing spot inside the winner's slice is also random.
