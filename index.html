@@ -341,7 +341,10 @@
   const STORE = "kdg-raffle-wheel-v1";
   const PALETTE = ["#6366f1","#f43f5e","#14b8a6","#f59e0b","#8b5cf6","#0ea5e9","#22c55e","#ec4899","#eab308","#3b82f6","#f97316","#a855f7"];
   const INK = { "#f59e0b": "#111", "#eab308": "#111", "#22c55e": "#052e16" };
-  const SAMPLE = ["Ava","Liam","Sofia","Noah","Mia","Ethan","Isabella","Lucas","Amara","Mateo","Zoe","Kenji","Priya","Diego","Chloe","Omar"];
+  const SAMPLE = ["Kelvin","Jacque","Kristine","Spencer","Bjay","Liebe","Efren","Avia","Adi","Memorex","Joy","Aki","Romeo","Aurora","Rey","Dodong","Marjie","Michelle","Michael","Tibao","Princess","Gerard","Arlene","Andat","Miko","Cedric"];
+  // The original demo list. A browser that never edited its entries still holds this in
+  // localStorage, so swap it for SAMPLE once instead of showing stale demo names.
+  const LEGACY_SAMPLE = ["Ava","Liam","Sofia","Noah","Mia","Ethan","Isabella","Lucas","Amara","Mateo","Zoe","Kenji","Priya","Diego","Chloe","Omar"].join("\n");
 
   let state = {
     title: "",
@@ -355,6 +358,7 @@
     history: []
   };
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
+  if (state.text === LEGACY_SAMPLE) state.text = SAMPLE.join("\n");
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 
   let entries = [];       // [{name, tickets, start, end, color}]
