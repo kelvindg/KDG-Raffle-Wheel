@@ -1,4 +1,4 @@
-# Cloudflare Pages headers for KDG Random Wheel.
+# Cloudflare Pages headers for KDG Zip Wheel.
 # Single-file app: index.html is the whole site, so it must always revalidate.
 # NOTE: exactly one Cache-Control rule -- _headers merges per-pattern values and
 # a second rule would produce a comma-joined header browsers interpret randomly.

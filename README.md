@@ -1,4 +1,4 @@
-# KDG Random Wheel
+# KDG Zip Wheel
 
 A dark-mode, animated spinning wheel that runs entirely in your browser. It is a single HTML file with no dependencies and no server, and nothing you type is uploaded.
 

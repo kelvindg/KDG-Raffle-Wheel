@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Verify a KDG Random Wheel draw receipt against an entry list.
+// Verify a KDG Zip Wheel draw receipt against an entry list.
 //
 //   node tests/verify-receipt.js receipt.csv entries.txt
 //
@@ -78,7 +78,23 @@ for (const s of spins) {
 }
 const transformed = spins.length !== entries.length;
 console.log("");
-if (other.length && !onThisList.length) console.log("VERDICT: no spin in this receipt matches this entry list.");
-else if (other.length) console.log("VERDICT: receipt covers more than one list (entries changed between spins) — check the rows marked ??.");
-else console.log("VERDICT: every spin in this receipt was drawn from exactly this entry list.");
+let verdict, code;
+if (other.length && !onThisList.length) {
+  verdict = "VERDICT: no spin in this receipt matches this entry list.";
+  code = 1;
+} else if (other.length) {
+  verdict = "VERDICT: receipt covers more than one list (entries changed between spins) — check the rows marked ??.";
+  code = 1;
+} else if (!spins.length) {
+  verdict = "VERDICT: receipt contains no spins — nothing to verify.";
+  code = 1;
+} else {
+  verdict = "VERDICT: every spin in this receipt was drawn from exactly this entry list.";
+  code = 0;
+}
+console.log(verdict);
 if (transformed) console.log(`Note: the wheel had ${entries.length} entries; a fresh draw would give each entry ${(1 / entries.length * 100).toFixed(2)}% (weighted by tickets).`);
+
+// Exit status is the machine-readable verdict: 0 = verified, 1 = failed.
+// Without this, a mismatched receipt looks like a pass to any script or CI job.
+process.exit(code);
