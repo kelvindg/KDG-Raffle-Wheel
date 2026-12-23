@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy KDG Raffle Wheel to Cloudflare Pages.
+# Deploy KDG Random Wheel to Cloudflare Pages.
 #
 # index.html is the entire site and lives at the repo root, so we stage the
 # shippable files into .deploy/ rather than uploading .git, README and tooling.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Verify a KDG Raffle Wheel draw receipt against an entry list.
+// Verify a KDG Random Wheel draw receipt against an entry list.
 //
 //   node tests/verify-receipt.js receipt.csv entries.txt
 //

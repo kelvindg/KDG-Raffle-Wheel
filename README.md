@@ -1,6 +1,6 @@
-# KDG Raffle Wheel
+# KDG Random Wheel
 
-A dark-mode, animated raffle wheel that runs entirely in your browser. It is a single HTML file with no dependencies and no server, and nothing you type is uploaded.
+A dark-mode, animated spinning wheel that runs entirely in your browser. It is a single HTML file with no dependencies and no server, and nothing you type is uploaded.
 
 ## Features
 - **Modern pure-black theme**: flat panels, Inter type, crisp white accents, no gradients.
@@ -49,7 +49,7 @@ The hash is `sha256(JSON.stringify([[name, tickets], …]))` of the list as draw
 list and a published receipt can be checked by anyone:
 
 ```bash
-node tests/verify-receipt.js raffle-receipt-2026-12-22.csv entries.txt
+node tests/verify-receipt.js wheel-receipt-2026-12-22.csv entries.txt
 ```
 
 That re-hashes the entry file, reports which spins were drawn from it, and flags rows drawn from a

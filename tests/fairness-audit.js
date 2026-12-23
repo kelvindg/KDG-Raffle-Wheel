@@ -1,4 +1,4 @@
-// Independent statistical audit of the KDG Raffle Wheel draw path.
+// Independent statistical audit of the KDG Random Wheel draw path.
 // Functions below are copied verbatim from index.html (randInt / randFloat / parse /
 // pickWinnerIndex) so the audit tests the shipped code, not a rewrite of it.
 "use strict";
