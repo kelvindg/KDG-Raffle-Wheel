@@ -217,7 +217,7 @@
 </header>
 
 <main>
-  <!-- Entries -->
+  <!-- Entries + spin settings -->
   <section>
     <div class="panel">
       <h2>Entries <span class="pill" id="countPill">0 entries</span></h2>
@@ -232,6 +232,21 @@
         <button id="sampleBtn">Sample</button>
         <button id="clearBtn" class="danger">Clear</button>
       </div>
+    </div>
+
+    <div class="panel">
+      <h2>Spin settings</h2>
+      <div class="field">
+        <label for="duration">Spin time <span id="durationVal"></span></label>
+        <input type="range" id="duration" min="4" max="36" step="1">
+      </div>
+      <div class="field">
+        <label for="speed">Top speed <span id="speedVal"></span></label>
+        <input type="range" id="speed" min="2" max="18" step="1">
+      </div>
+      <label class="toggle">Remove winner after each spin <input type="checkbox" id="autoRemove"></label>
+      <label class="toggle">Confetti <input type="checkbox" id="confettiOn"></label>
+      <label class="toggle">Idle drift animation <input type="checkbox" id="idleOn"></label>
     </div>
   </section>
 
@@ -251,23 +266,8 @@
     <div class="kbd">Press <b>Space</b> to spin · <b>F</b> fullscreen</div>
   </section>
 
-  <!-- Settings / history -->
+  <!-- History / receipt / fairness -->
   <section>
-    <div class="panel">
-      <h2>Spin settings</h2>
-      <div class="field">
-        <label for="duration">Spin time <span id="durationVal"></span></label>
-        <input type="range" id="duration" min="4" max="36" step="1">
-      </div>
-      <div class="field">
-        <label for="speed">Top speed <span id="speedVal"></span></label>
-        <input type="range" id="speed" min="2" max="18" step="1">
-      </div>
-      <label class="toggle">Remove winner after each spin <input type="checkbox" id="autoRemove"></label>
-      <label class="toggle">Confetti <input type="checkbox" id="confettiOn"></label>
-      <label class="toggle">Idle drift animation <input type="checkbox" id="idleOn"></label>
-    </div>
-
     <div class="panel">
       <h2>Winners <span class="pill" id="histPill">0</span></h2>
       <ul class="history" id="history"></ul>
