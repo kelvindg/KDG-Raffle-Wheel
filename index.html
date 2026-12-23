@@ -381,7 +381,10 @@
       let line = raw.trim();
       if (!line) continue;
       let tickets = 1;
-      const m = line.match(/^(.*?)\s*[x×*]\s*(\d{1,6})$/i);
+      // Ticket multiplier: "Bob x3", "Bob ×3", "Bob *3". A bare letter "x" is only a
+      // multiplier when whitespace precedes it, so a name like "Rex 3" is not silently
+      // renamed to "Re" with 3 tickets.
+      const m = line.match(/^(.*?)\s*(?:[×*]\s*|\s+x\s*)(\d{1,6})$/i);
       if (m && m[1].trim()) { line = m[1].trim(); tickets = Math.max(1, parseInt(m[2], 10)); }
       out.push({ name: line, tickets });
     }

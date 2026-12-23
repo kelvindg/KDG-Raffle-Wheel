@@ -34,3 +34,17 @@ wrangler OAuth — do not export `CLOUDFLARE_API_TOKEN`.
 1. When you press spin, the winner is chosen first: `randInt(totalTickets)` draws from `crypto.getRandomValues`, with rejection sampling so every ticket is equally likely.
 2. The animation is then calculated so the wheel stops at a random point inside that winner's slice.
 3. The pointer result therefore always matches the secure draw. The animation shows the result; it does not decide it.
+
+## Audit the draw yourself
+The RNG and ticket logic are tested outside the browser with the shipped code copied verbatim into
+`tests/fairness-audit.js` (13 checks: `randInt` uniformity at 7 moduli, exact ticket weighting, the
+26-name default list, single-entry certainty, ticket-parser edge cases, 53-bit `randFloat`, and a
+static check that the draw path contains no `Math.random`):
+
+```bash
+node tests/fairness-audit.js     # exits non-zero on any failed check
+```
+
+Fairness limits worth stating plainly: the draw happens in the organiser's own browser, so it proves
+the *maths* is unbiased, not that the entry list or the kept result was never edited. For anything
+with money attached, publish the entry list (or its hash) and export the winner history.
