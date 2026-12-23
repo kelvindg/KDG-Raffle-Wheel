@@ -144,6 +144,14 @@
   .empty { color: var(--muted); font-size: .85rem; text-align: center; padding: 14px 0; }
   @keyframes slidein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
+  /* draw receipt */
+  .receipt .rc-hash { font-size: .72rem; color: var(--muted); letter-spacing: .02em; }
+  .receipt .rc-hash code {
+    display: block; margin-top: 5px; font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .68rem; line-height: 1.45; color: var(--text); word-break: break-all;
+  }
+  .receipt .rc-stat { font-size: .78rem; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+
   .fair { font-size: .8rem; color: var(--muted); line-height: 1.5; }
   .fair code { color: var(--text); }
   .fair .badge { display: inline-flex; align-items: center; gap: 6px; color: var(--good); font-weight: 500; margin-bottom: 6px; }
@@ -270,10 +278,24 @@
       </div>
     </div>
 
+    <div class="panel">
+      <h2>Draw receipt</h2>
+      <div class="receipt">
+        <div class="rc-hash">Entry-list SHA-256<code id="rcHash">—</code></div>
+        <div class="rc-stat" id="rcStat"></div>
+        <div class="btn-row">
+          <button id="rcCsv">Receipt CSV</button>
+          <button id="rcCopy">Copy</button>
+          <button id="rcClear" class="danger">Clear</button>
+        </div>
+      </div>
+    </div>
+
     <div class="panel fair">
       <h2>Fairness</h2>
       <div class="badge"><span style="width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block"></span>Crypto-secure randomness</div>
       <div>Winners are drawn with <code>crypto.getRandomValues()</code> using rejection sampling, so every ticket has exactly equal odds. The landing spot inside the winning slice is randomized too. The wheel animation only <em>shows</em> the result.</div>
+      <div style="margin-top:8px">Every spin — including ones you spin past — is written to the <strong>Draw receipt</strong> above with the SHA-256 of the exact entry list it was drawn from.</div>
       <div class="btn-row"><button id="fairBtn">Run 100,000-draw test</button></div>
       <div id="fairOut"></div>
     </div>
@@ -333,6 +355,64 @@
     return (u32[0] * 2097152 + (u32[1] >>> 11)) / 9007199254740992;
   }
 
+  /* ---- sha256 (verbatim-copyable for tests/fairness-audit.js) ---- */
+  // Synchronous SHA-256 so a draw receipt can name the exact entry list without
+  // depending on crypto.subtle (absent when the file is opened from disk).
+  const SHA_K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  function sha256Hex(str) {
+    const msg = new TextEncoder().encode(str);
+    const len = msg.length;
+    const blocks = ((len + 8) >> 6) + 1;
+    const buf = new Uint8Array(blocks * 64);
+    buf.set(msg);
+    buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    const bitLen = len * 8;
+    dv.setUint32(blocks * 64 - 8, Math.floor(bitLen / 4294967296));
+    dv.setUint32(blocks * 64 - 4, bitLen >>> 0);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a,
+        h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    for (let b = 0; b < blocks; b++) {
+      const off = b * 64;
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+        const s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, bb = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + SHA_K[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & bb) ^ (a & c) ^ (bb & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = bb; bb = a; a = (t1 + t2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + bb) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    const hex = n => n.toString(16).padStart(8, "0");
+    return hex(h0) + hex(h1) + hex(h2) + hex(h3) + hex(h4) + hex(h5) + hex(h6) + hex(h7);
+  }
+  // The receipt names the entry list by a hash of exactly what the draw used.
+  const listHash = list => sha256Hex(JSON.stringify(list.map(e => [e.name, e.tickets])));
+  /* ---- end sha256 ---- */
+
   /* ================= state ================= */
   const $ = id => document.getElementById(id);
   const STORE = "kdg-raffle-wheel-v1";
@@ -353,6 +433,8 @@
     idle: true,
     sound: true,
     history: [],
+    audit: [],
+    auditDropped: 0,
     defaultsVersion: 0
   };
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
@@ -369,10 +451,13 @@
   }
 
   let entries = [];       // [{name, tickets, start, end, color}]
+  let entriesHash = "";   // SHA-256 of the exact entry list the wheel is showing
   let totalTickets = 0;
   let rotation = 0;       // radians, clockwise
   let spinning = false;
   let pendingWinner = null;
+  let pendingDraw = null; // receipt row awaiting keep/discard
+  const AUDIT_MAX = 500;  // oldest draws are dropped beyond this, and counted
 
   /* ================= parsing ================= */
   function parse(text) {
@@ -406,10 +491,12 @@
     const pillText = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}` +
       (totalTickets !== entries.length ? ` · ${totalTickets} tickets` : "");
     $("countPill").textContent = pillText;
+    entriesHash = listHash(entries);
     const can = entries.length > 0 && !spinning;
     $("hubBtn").disabled = !can;
     layoutLabels();
     renderWheelImage();
+    renderReceipt();
   }
 
   /* ================= wheel rendering ================= */
@@ -595,6 +682,8 @@
 
   function spin() {
     if (spinning || !entries.length) return;
+    // A draw left un-settled when a new spin starts was not kept — record that.
+    if (pendingDraw) settleDraw(false, "superseded by a new spin");
     closeModal();
     pendingWinner = null;
     audio();
@@ -672,15 +761,54 @@
     $("wheelWrap").classList.remove("spinning");
     $("entries").disabled = false;
     setLive(w.name, "WINNER");
-    const rec = { name: w.name, at: new Date().toISOString(), of: entries.length, tickets: w.tickets, total: totalTickets };
-    state.history.unshift(rec);
-    save(); renderHistory();
+    // The receipt row is created now but only committed when the draw is kept or
+    // discarded, so a result can never be both kept and quietly re-spun.
     pendingWinner = { idx, name: w.name };
+    pendingDraw = {
+      n: state.audit.length + state.auditDropped + 1,
+      at: new Date().toISOString(),
+      winner: w.name,
+      of: entries.length,
+      tickets: w.tickets,
+      total: totalTickets,
+      hash: entriesHash,
+      kept: null,
+      note: ""
+    };
     fanfare();
     if (state.confetti) burst();
-    showModal(w, rec);
-    if (state.autoRemove) removeWinner();
+    showModal(w, { total: totalTickets, of: entries.length, at: pendingDraw.at });
+    if (state.autoRemove) { settleDraw(true, "auto-removed"); removeWinner(); }
     rebuild();
+  }
+
+  // Commit the pending draw to the receipt exactly once. kept=false means the result
+  // was spun past or dismissed, which the receipt records rather than hides.
+  function settleDraw(kept, note) {
+    if (!pendingDraw || pendingDraw.kept !== null) return;
+    pendingDraw.kept = kept;
+    pendingDraw.note = note || "";
+    state.audit.push(pendingDraw);
+    if (kept) {
+      state.history.unshift({
+        name: pendingDraw.winner, at: pendingDraw.at, of: pendingDraw.of,
+        tickets: pendingDraw.tickets, total: pendingDraw.total,
+        n: pendingDraw.n, hash: pendingDraw.hash
+      });
+      renderHistory();
+    }
+    const over = state.audit.length - AUDIT_MAX;
+    if (over > 0) { state.audit.splice(0, over); state.auditDropped += over; }
+    pendingDraw = null;
+    save();
+    renderReceipt();
+  }
+
+  function dismissModal(note) {
+    if (!$("modal").classList.contains("show")) return;
+    settleDraw(false, note);
+    pendingWinner = null;
+    closeModal();
   }
 
   function removeWinner() {
@@ -720,6 +848,64 @@
     setTimeout(() => $("mKeep").focus(), 50);
   }
   function closeModal() { $("modal").classList.remove("show"); }
+
+  function renderReceipt() {
+    const kept = state.audit.filter(r => r.kept).length;
+    $("rcHash").textContent = entriesHash || "—";
+    $("rcHash").title = entriesHash;
+    $("rcStat").textContent = state.audit.length
+      ? `${state.audit.length} spin${state.audit.length === 1 ? "" : "s"} recorded · ${kept} kept · ${state.audit.length - kept} discarded` +
+        (state.auditDropped ? ` · ${state.auditDropped} older dropped` : "")
+      : "No spins recorded yet. Every spin — including ones you spin past — is logged here.";
+  }
+
+  const csvQ = v => `"${String(v).replace(/"/g, '""')}"`;
+
+  function receiptCSV() {
+    const kept = state.audit.filter(r => r.kept).length;
+    const head = [
+      ["KdgRaffleWheel draw receipt"],
+      ["Generated", new Date().toISOString()],
+      ["Raffle title", state.title || "(untitled)"],
+      ["Entry-list SHA-256 (current)", entriesHash],
+      ["Entries (current)", entries.length],
+      ["Tickets (current)", totalTickets],
+      ["Spins recorded", state.audit.length],
+      ["Kept", kept],
+      ["Discarded", state.audit.length - kept],
+      ["Older rows dropped (500-row cap)", state.auditDropped]
+    ].map(r => r.map(csvQ).join(","));
+    const cols = ["Spin", "UTC time", "Winner", "Entries", "Tickets", "Kept", "Note", "Entry-list SHA-256"].map(csvQ).join(",");
+    const rows = state.audit.map(r => [r.n, r.at, r.winner, r.of, r.total, r.kept ? "yes" : "no", r.note, r.hash].map(csvQ).join(","));
+    return head.concat([`"  "`, cols], rows).join("\n");
+  }
+
+  function receiptText() {
+    const kept = state.audit.filter(r => r.kept).length;
+    const lines = [
+      "KDG Raffle Wheel — draw receipt",
+      `Generated: ${new Date().toISOString()}`,
+      `Raffle title: ${state.title || "(untitled)"}`,
+      `Entry-list SHA-256: ${entriesHash}`,
+      `Wheel now: ${entries.length} entries, ${totalTickets} tickets`,
+      `Spins: ${state.audit.length} (${kept} kept, ${state.audit.length - kept} discarded)` +
+        (state.auditDropped ? ` — ${state.auditDropped} older rows dropped` : ""),
+      ""
+    ];
+    for (const r of state.audit) {
+      const status = r.kept ? "kept" : `discarded${r.note ? ` (${r.note})` : ""}`;
+      lines.push(`${r.n}. ${r.winner} — ${r.at} — ${status} — ${r.of} entries / ${r.total} tickets — SHA-256 ${r.hash}`);
+    }
+    return lines.join("\n");
+  }
+
+  function downloadFile(filename, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
 
   function renderHistory() {
     const ul = $("history");
@@ -805,10 +991,10 @@
 
   $("hubBtn").onclick = spin;
   canvas.onclick = spin;
-  $("mKeep").onclick = () => { pendingWinner = null; closeModal(); };
-  $("mRemove").onclick = () => { removeWinner(); closeModal(); toast("Winner removed from the wheel"); };
-  $("mAgain").onclick = () => { closeModal(); pendingWinner = null; setTimeout(spin, 150); };
-  $("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+  $("mKeep").onclick = () => { settleDraw(true, ""); pendingWinner = null; closeModal(); };
+  $("mRemove").onclick = () => { settleDraw(true, ""); removeWinner(); closeModal(); toast("Winner removed from the wheel"); };
+  $("mAgain").onclick = () => { settleDraw(false, "spin again"); pendingWinner = null; closeModal(); setTimeout(spin, 150); };
+  $("modal").onclick = e => { if (e.target.id === "modal") dismissModal("closed without keeping"); };
 
   document.addEventListener("keydown", e => {
     const tag = (e.target.tagName || "").toLowerCase();
@@ -816,7 +1002,7 @@
     if (e.code === "Space" || e.code === "Enter") {
       if ($("modal").classList.contains("show") && e.code === "Enter") return;
       e.preventDefault(); spin();
-    } else if (e.key === "Escape") closeModal();
+    } else if (e.key === "Escape") dismissModal("closed without keeping");
     else if (e.key === "f" || e.key === "F") fs();
   });
 
@@ -825,13 +1011,26 @@
     try { await navigator.clipboard.writeText(txt); toast("Winners copied"); } catch { toast("Copy failed"); }
   };
   $("exportHist").onclick = () => {
-    const rows = [["#", "Winner", "Time", "Entries", "Tickets"]].concat(
-      state.history.slice().reverse().map((h, i) => [i + 1, h.name, h.at, h.of, h.total]));
+    const rows = [["#", "Winner", "Time", "Entries", "Tickets", "Spin", "Entry-list SHA-256"]].concat(
+      state.history.slice().reverse().map((h, i) => [i + 1, h.name, h.at, h.of, h.total, h.n ?? "", h.hash ?? ""]));
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = `raffle-winners-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadFile(`raffle-winners-${new Date().toISOString().slice(0, 10)}.csv`, csv, "text/csv");
+  };
+
+  $("rcCsv").onclick = () => {
+    downloadFile(`raffle-receipt-${new Date().toISOString().slice(0, 10)}.csv`, receiptCSV(), "text/csv");
+    toast(state.audit.length ? "Receipt downloaded" : "Receipt downloaded (no spins yet)");
+  };
+  $("rcCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(receiptText()); toast("Receipt copied"); }
+    catch { toast("Copy failed"); }
+  };
+  $("rcClear").onclick = () => {
+    if (!state.audit.length && !state.auditDropped) return toast("Receipt is already empty");
+    if (confirm("Clear the draw receipt? Winners you already kept stay in the winner list.")) {
+      state.audit = []; state.auditDropped = 0;
+      save(); renderReceipt(); toast("Receipt cleared");
+    }
   };
   $("clearHist").onclick = () => { if (state.history.length && confirm("Clear winner history?")) { state.history = []; save(); renderHistory(); } };
 

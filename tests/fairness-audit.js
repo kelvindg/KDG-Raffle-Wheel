@@ -157,6 +157,50 @@ for (const n of [2, 3, 5, 7, 26, 100, 1000]) {
     clean ? `0 occurrences in randInt/pickWinnerIndex; the ${uses} Math.random calls in the file are confetti + pointer wobble only` : "Math.random found on the draw path");
 }
 
+/* ---- T8: the page's own SHA-256 matches Node's, byte for byte ---- */
+{
+  const fs = require("node:fs");
+  const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
+  const start = html.indexOf("/* ---- sha256");
+  const end = html.indexOf("/* ---- end sha256 ---- */");
+  const block = html.slice(start, end);
+  // eval the shipped block exactly as written in the page
+  const factory = new Function("TextEncoder", block + "\nreturn sha256Hex;");
+  const pageSha = factory(TextEncoder);
+
+  const node = require("node:crypto");
+  const cases = [
+    "", "a", "abc", "a".repeat(55), "a".repeat(56), "a".repeat(63), "a".repeat(64),
+    "a".repeat(1000), "Zoë\nRavi x3\nMarta", "Kelvin\nJacque\nKristine",
+    JSON.stringify([["Kelvin", 1], ["Bjay", 3]]), "x".repeat(100000)
+  ];
+  let ok = true, firstBad = "";
+  for (const c of cases) {
+    const mine = pageSha(c);
+    const ref = node.createHash("sha256").update(c, "utf8").digest("hex");
+    if (mine !== ref) { ok = false; firstBad = firstBad || `${JSON.stringify(c.slice(0, 24))}: page=${mine} node=${ref}`; }
+  }
+  report(`page SHA-256 matches Node, ${cases.length} inputs (0..100kB, unicode)`, ok,
+    ok ? `e.g. sha256("abc") = ${pageSha("abc")}` : firstBad);
+}
+
+/* ---- T9: receipt hash covers names AND ticket counts ---- */
+{
+  const hashOf = list => SHA_h(list);
+  function SHA_h(list) {
+    const fs = require("node:fs");
+    const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
+    const block = html.slice(html.indexOf("/* ---- sha256"), html.indexOf("/* ---- end sha256 ---- */"));
+    return new Function("TextEncoder", block + "\nreturn listHash;")(TextEncoder)(list);
+  }
+  const a = hashOf([{ name: "Bob", tickets: 1 }, { name: "Alice", tickets: 1 }]);
+  const b = hashOf([{ name: "Bob", tickets: 2 }, { name: "Alice", tickets: 1 }]);
+  const c = hashOf([{ name: "Alice", tickets: 1 }, { name: "Bob", tickets: 1 }]);
+  const d = hashOf([{ name: "Bob", tickets: 1 }, { name: "Alice", tickets: 1 }]);
+  report("entry-list hash is sensitive to tickets and order", a !== b && a !== c && a === d,
+    `same list twice = identical (${a.slice(0, 12)}…), ticket change differs, reorder differs`);
+}
+
 console.log("\n" + "=".repeat(72));
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `${failed.length} FAILED` : `ALL ${results.length} CHECKS PASSED`);
