@@ -231,6 +231,7 @@
         <label class="btn" for="fileInput">Import</label>
         <input type="file" id="fileInput" accept=".txt,.csv,text/plain,text/csv" hidden>
         <button id="sampleBtn">Sample</button>
+        <button id="decisionBtn" title="Yes / No wheel, 20 slices">Decision</button>
         <button id="clearBtn" class="danger">Clear</button>
       </div>
     </div>
@@ -422,6 +423,11 @@
   const PALETTE = ["#6366f1","#f43f5e","#14b8a6","#f59e0b","#8b5cf6","#0ea5e9","#22c55e","#ec4899","#eab308","#3b82f6","#f97316","#a855f7"];
   const INK = { "#f59e0b": "#111", "#eab308": "#111", "#22c55e": "#052e16" };
   const SAMPLE = ["Kelvin","Jacque","Kristine","Spencer","Bjay","Liebe","Efren","Avia","Adi","Memorex","Joy","Aki","Romeo","Aurora","Rey","Dodong","Marjie","Michelle","Michael","Tibao","Princess","Gerard","Arlene","Andat","Miko","Cedric"];
+  // A decision wheel: Yes and No ten times each, alternating, so the wheel has 20 slices
+  // that stay visually distinct while the draw is an exact 50/50. The Decision button
+  // loads this list and titles the wheel.
+  const DECISION_TITLE = "Decision";
+  const DECISION = Array.from({ length: 10 }, () => ["Yes", "No"]).flat();
   // The original demo list. A browser that never edited its entries still holds this in
   // localStorage, so swap it for SAMPLE once instead of showing stale demo names.
   const LEGACY_SAMPLE = ["Ava","Liam","Sofia","Noah","Mia","Ethan","Isabella","Lucas","Amara","Mateo","Zoe","Kenji","Priya","Diego","Chloe","Omar"].join("\n");
@@ -997,6 +1003,15 @@
     }
     save();
   };
+
+  // Same caps path the title input uses, so receipts and exports match what is on screen.
+  const setTitle = v => {
+    const up = String(v).toUpperCase();
+    state.title = up;
+    titleEl.value = up;
+    save();
+  };
+  $("decisionBtn").onclick = () => { setText(DECISION.join("\n")); setTitle(DECISION_TITLE); toast("Decision wheel loaded"); };
 
   const SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>';
   const updSound = () => $("soundBtn").innerHTML = SPK + (state.sound ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>' : '<path d="m16 9 6 6M22 9l-6 6"/></svg>');

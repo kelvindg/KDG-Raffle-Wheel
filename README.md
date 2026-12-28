@@ -11,6 +11,7 @@ A dark-mode, animated spinning wheel that runs entirely in your browser. It is a
 - **Built-in fairness test** runs 100,000 draws and shows expected vs. actual odds with a chi-square p-value.
 - **Weighted tickets**: write `Name x3` to give someone 3 tickets.
 - Shuffle, sort, dedupe, and import from TXT/CSV.
+- **Presets**: **Sample** loads 26 names; **Decision** loads a Yes/No wheel — ten of each, alternating, 20 slices — and titles the wheel `DECISION`.
 - Option to remove each winner after the spin, a winner history, and copy or CSV export of that history.
 - Keyboard shortcuts: **Space** spins, **F** toggles fullscreen. Entries and settings are saved in localStorage.
 
@@ -62,10 +63,11 @@ list and the receipt together.
 
 ## Audit the draw yourself
 The RNG, ticket parser, entry-list hash and receipt logic are tested outside the browser with the
-shipped code copied verbatim into `tests/fairness-audit.js` (15 checks: `randInt` uniformity at 7
+shipped code copied verbatim into `tests/fairness-audit.js` (16 checks: `randInt` uniformity at 7
 moduli, exact ticket weighting, the 26-name default list, single-entry certainty, ticket-parser edge
-cases, 53-bit `randFloat`, no `Math.random` on the draw path, and the page's SHA-256 matched against
-Node for inputs from 0 to 100 kB):
+cases, 53-bit `randFloat`, no `Math.random` on the draw path, the page's SHA-256 matched against
+Node for inputs from 0 to 100 kB, the entry-list hash, and the Decision preset staying 20 alternating
+slices with an exact 50/50 split):
 
 ```bash
 node tests/fairness-audit.js     # exits non-zero on any failed check

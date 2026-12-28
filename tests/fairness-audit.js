@@ -201,6 +201,34 @@ for (const n of [2, 3, 5, 7, 26, 100, 1000]) {
     `same list twice = identical (${a.slice(0, 12)}…), ticket change differs, reorder differs`);
 }
 
+/* ---- T10: the Decision preset is Yes/No ten times each, and titled ---- */
+{
+  const fs = require("node:fs");
+  const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
+  const decl = html.match(/const DECISION = (.*?);\r?\n/);
+  const titleDecl = html.match(/const DECISION_TITLE = (".*?");/);
+  let list = null, ok = false, detail = "";
+  try {
+    list = decl ? new Function(`return ${decl[1]};`)() : null;
+  } catch (e) { detail = String(e); }
+  if (!Array.isArray(list)) {
+    ok = false; detail = detail || "no `const DECISION = …;` line found in index.html";
+  } else {
+    const entries = parse(list.join("\n"));
+    const total = entries.reduce((s, e) => s + e.tickets, 0);
+    const yes = entries.filter(e => e.name === "Yes").length;
+    const no = entries.filter(e => e.name === "No").length;
+    const alternates = entries.every((e, i) => e.name === (i % 2 ? "No" : "Yes"));
+    const wantsTitle = !!titleDecl && titleDecl[1] === '"Decision"';
+    const hasButton = /<button[^>]*id="decisionBtn"[^>]*>Decision<\/button>/.test(html);
+    ok = entries.length === 20 && yes === 10 && no === 10 && alternates &&
+         entries.every(e => e.tickets === 1) && total === 20 && wantsTitle && hasButton;
+    detail = `${entries.length} slices, Yes=${yes} No=${no}, alternating=${alternates}, ` +
+             `tickets=${total}, title=${titleDecl ? titleDecl[1] : "MISSING"}, button=${hasButton}`;
+  }
+  report("Decision preset: Yes/No x10, titled, button wired", ok, detail);
+}
+
 console.log("\n" + "=".repeat(72));
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `${failed.length} FAILED` : `ALL ${results.length} CHECKS PASSED`);
